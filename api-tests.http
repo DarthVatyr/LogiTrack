@@ -1,0 +1,248 @@
+### LogiTrack API Testing - Parts 2 & 3
+
+@baseUrl = http://localhost:5126
+@token = {{login.response.body.token}}
+
+### ============================================
+### AUTHENTICATION ENDPOINTS (Part 3)
+### ============================================
+
+### Register a new Employee user
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "employee@logitrack.com",
+  "password": "Employee123!",
+  "fullName": "John Employee",
+  "role": "Employee"
+}
+
+### Register a Manager user
+# @name register
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "manager@logitrack.com",
+  "password": "Manager123!",
+  "fullName": "Jane Manager",
+  "role": "Manager"
+}
+
+### Login as Employee
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "employee@logitrack.com",
+  "password": "Employee123!"
+}
+
+### Login as Manager
+# @name loginManager
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "manager@logitrack.com",
+  "password": "Manager123!"
+}
+
+### ============================================
+### INVENTORY ENDPOINTS (Secured)
+### ============================================
+
+### GET all inventory items (requires authentication)
+GET {{baseUrl}}/api/inventory
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### GET inventory item by ID (requires authentication)
+GET {{baseUrl}}/api/inventory/1
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### POST new inventory item (requires Manager role)
+POST {{baseUrl}}/api/inventory
+Content-Type: application/json
+Authorization: Bearer {{loginManager.response.body.token}}
+
+{
+  "name": "Hand Truck",
+  "quantity": 25,
+  "location": "Warehouse C"
+}
+
+### DELETE inventory item by ID (requires Manager role)
+DELETE {{baseUrl}}/api/inventory/3
+Accept: application/json
+Authorization: Bearer {{loginManager.response.body.token}}
+
+### Test unauthorized access (no token)
+GET {{baseUrl}}/api/inventory
+Accept: application/json
+
+### ============================================
+### ORDER ENDPOINTS (Secured)
+### ============================================
+
+### GET all orders (requires authentication)
+GET {{baseUrl}}/api/order
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### GET order by ID (requires authentication)
+GET {{baseUrl}}/api/order/1
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### POST new order (requires authentication)
+POST {{baseUrl}}/api/order
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "customerName": "Maria Garcia",
+  "datePlaced": "2025-11-18T14:00:00",
+  "itemList": []
+}
+
+### DELETE order by ID (requires Manager role)
+DELETE {{baseUrl}}/api/order/2
+Accept: application/json
+Authorization: Bearer {{loginManager.response.body.token}}
+
+### Test unauthorized delete (Employee trying to delete)
+DELETE {{baseUrl}}/api/order/1
+Accept: application/json
+Authorization: Bearer {{token}}
+
+### ============================================
+### AUTHORIZATION TESTS
+### ============================================
+
+### Employee can view inventory (200 OK expected)
+GET {{baseUrl}}/api/inventory
+Authorization: Bearer {{login.response.body.token}}
+
+### Employee CANNOT add inventory (403 Forbidden expected)
+POST {{baseUrl}}/api/inventory
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "name": "Test Item",
+  "quantity": 1,
+  "location": "Test"
+}
+
+### ============================================
+### INVENTORY ENDPOINTS
+### ============================================
+
+### GET all inventory items
+GET {{baseUrl}}/api/inventory
+Accept: application/json
+
+### GET inventory item by ID
+GET {{baseUrl}}/api/inventory/1
+Accept: application/json
+
+### POST new inventory item
+POST {{baseUrl}}/api/inventory
+Content-Type: application/json
+
+{
+  "name": "Hand Truck",
+  "quantity": 25,
+  "location": "Warehouse C"
+}
+
+### POST another inventory item
+POST {{baseUrl}}/api/inventory
+Content-Type: application/json
+
+{
+  "name": "Loading Dock Plate",
+  "quantity": 8,
+  "location": "Warehouse A"
+}
+
+### DELETE inventory item by ID
+DELETE {{baseUrl}}/api/inventory/3
+Accept: application/json
+
+### ============================================
+### ORDER ENDPOINTS
+### ============================================
+
+### GET all orders
+GET {{baseUrl}}/api/order
+Accept: application/json
+
+### GET order by ID (includes item details)
+GET {{baseUrl}}/api/order/1
+Accept: application/json
+
+### POST new order
+POST {{baseUrl}}/api/order
+Content-Type: application/json
+
+{
+  "customerName": "John Smith",
+  "datePlaced": "2025-11-17T10:30:00",
+  "itemList": []
+}
+
+### POST new order with items
+POST {{baseUrl}}/api/order
+Content-Type: application/json
+
+{
+  "customerName": "Maria Garcia",
+  "datePlaced": "2025-11-17T14:00:00",
+  "itemList": [
+    {
+      "itemId": 1,
+      "name": "Pallet Jack",
+      "quantity": 2,
+      "location": "Warehouse A"
+    },
+    {
+      "itemId": 2,
+      "name": "Forklift",
+      "quantity": 1,
+      "location": "Warehouse B"
+    }
+  ]
+}
+
+### DELETE order by ID
+DELETE {{baseUrl}}/api/order/2
+Accept: application/json
+
+### ============================================
+### ERROR HANDLING TESTS
+### ============================================
+
+### GET non-existent inventory item (should return 404)
+GET {{baseUrl}}/api/inventory/9999
+Accept: application/json
+
+### GET non-existent order (should return 404)
+GET {{baseUrl}}/api/order/9999
+Accept: application/json
+
+### DELETE non-existent order (should return 404)
+DELETE {{baseUrl}}/api/order/9999
+Accept: application/json
+
+### ============================================
+### ORIGINAL WEATHER FORECAST ENDPOINT
+### ============================================
+
+### GET weather forecast (original test endpoint)
+GET {{baseUrl}}/weatherforecast
+Accept: application/json
